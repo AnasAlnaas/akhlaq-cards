@@ -440,6 +440,7 @@ function askQuestion(i){
    ثم يُحكم على آخر اختيار. وبلا مؤقّت: يكشف زرّ «اكشف الإجابة» النتيجة. */
 let picking = null;           // {i, order, pick}
 function beginPicking(i, order){
+  timerSpeed = 1;
   picking = { i, order, pick: -1 };
   $('answers').querySelectorAll('.ans').forEach(b => b.classList.remove('picked'));
   $('pickhint').textContent = qTime
@@ -460,9 +461,10 @@ function selectPick(k){
     b.setAttribute('aria-pressed', String(j === k));
   });
   $('pickhint').textContent = qTime
-    ? 'اختيارك محفوظ — تستطيع تغييره حتى ينتهي الوقت'
+    ? 'اختيارك محفوظ والوقت يُسرع — تستطيع تغييره حتى ينتهي'
     : 'اختيارك محفوظ — تستطيع تغييره قبل الكشف';
   $('reveal').disabled = false;
+  setTimerSpeed(PICKED_SPEED);
 }
 function finishPicking(){
   if(!picking) return;
@@ -563,7 +565,7 @@ function freezeBar(){
 }
 function unfreezeBar(){
   const fill = $('tfill');
-  requestAnimationFrame(() => { fill.style.transition = 'transform 1s linear'; });
+  requestAnimationFrame(() => { fill.style.transition = barTransition(); });
 }
 $('pause').onclick  = doPause;
 $('pauseQ').onclick = () => practice ? endPractice() : doPause();
@@ -604,6 +606,7 @@ function useLifeline(){
       btns[k].classList.remove('picked');
       $('reveal').disabled = true;
       $('pickhint').textContent = 'حُذف اختيارك — اختر من جديد';
+      setTimerSpeed(1);
     }
   });
 
@@ -631,13 +634,24 @@ function startTimer(onEnd){
   fill.style.transition = 'none';
   fill.style.transform = 'scaleX(1)';
   clock.textContent = toAr(left);
-  requestAnimationFrame(() => { fill.style.transition = 'transform 1s linear'; });
+  requestAnimationFrame(() => { fill.style.transition = barTransition(); });
+  runTimer();
+}
+/* بعد الاختيار يُسرع الوقت، وبلا اختيار يمضي كالمعتاد */
+const PICKED_SPEED = 3;
+let timerSpeed = 1;
+const barTransition = () => `transform ${1 / timerSpeed}s linear`;
+function setTimerSpeed(s){
+  if(timerSpeed === s) return;           // تغيير الاختيار لا يعيد العدّ
+  timerSpeed = s;
+  if(!timerId) return;
+  $('tfill').style.transition = barTransition();
   runTimer();
 }
 function runTimer(){
   stopTimer();
   if(!qTime) return;
-  timerId = setInterval(tick, 1000);
+  timerId = setInterval(tick, 1000 / timerSpeed);
 }
 function stopTimer(){
   if(timerId){ clearInterval(timerId); timerId = null; }
